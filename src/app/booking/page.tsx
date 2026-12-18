@@ -112,10 +112,11 @@ export default function BookingPage() {
         return;
       }
 
-      // Send email notification (fire-and-forget — don't block success state)
+      // The lead is already saved; a notification failure must not invite a duplicate submission.
       try {
         const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-        await fetch(`${supabaseUrl}/functions/v1/send-lead-email`, {
+        const response = await fetch(`${supabaseUrl}/functions/v1/send-lead-email`, {
+          signal: AbortSignal.timeout(8000),
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -131,8 +132,11 @@ export default function BookingPage() {
             },
           }),
         });
-      } catch (emailErr) {
-        console.error('Email notification error (non-blocking):', emailErr);
+        if (!response.ok) {
+          console.error('Lead saved; notification rejected', { status: response.status });
+        }
+      } catch {
+        console.error('Lead saved; notification service unreachable');
       }
 
       // Track successful submission
@@ -205,20 +209,12 @@ export default function BookingPage() {
             </div>
 
             <div className="p-6 bg-black dark:bg-[#1a1a1a] rounded-2xl text-white border border-transparent dark:border-white/10">
-              <div className="text-xs tracking-widest uppercase font-semibold text-white/40 mb-5">Why brands choose us</div>
-              <div className="grid grid-cols-2 gap-5">
-                {[
-                  { value: '60+', label: 'Brands managed' },
-                  { value: '$210M+', label: 'Client revenue driven' },
-                  { value: '3.7×', label: 'Average ROAS' },
-                  { value: '–34%', label: 'Average CAC reduction' },
-                ].map((stat) => (
-                  <div key={stat.label}>
-                    <div className="text-2xl font-semibold text-white">{stat.value}</div>
-                    <div className="text-xs text-white/40 mt-0.5">{stat.label}</div>
-                  </div>
-                ))}
-              </div>
+              <div className="text-xs tracking-widest uppercase font-semibold text-white/40 mb-4">What we’ll cover</div>
+              <ul className="list-disc space-y-2 pl-5 text-sm text-white/80">
+                <li>Which advertising channel fits your offer and goals</li>
+                <li>What to measure before spending on a campaign</li>
+                <li>The smallest campaign test worth running</li>
+              </ul>
             </div>
 
             <div className="text-xs text-black/40 dark:text-white/30 leading-relaxed">

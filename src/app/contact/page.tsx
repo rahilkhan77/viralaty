@@ -88,10 +88,11 @@ export default function ContactPage() {
         return;
       }
 
-      // Send email notification (fire-and-forget — don't block success state)
+      // The lead is already saved; a notification failure must not invite a duplicate submission.
       try {
         const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-        await fetch(`${supabaseUrl}/functions/v1/send-lead-email`, {
+        const response = await fetch(`${supabaseUrl}/functions/v1/send-lead-email`, {
+          signal: AbortSignal.timeout(8000),
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -105,8 +106,11 @@ export default function ContactPage() {
             },
           }),
         });
-      } catch (emailErr) {
-        console.error('Email notification error (non-blocking):', emailErr);
+        if (!response.ok) {
+          console.error('Lead saved; notification rejected', { status: response.status });
+        }
+      } catch {
+        console.error('Lead saved; notification service unreachable');
       }
 
       trackEvent('form_submit', { source: 'contact', budget: form.budget });
